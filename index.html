@@ -1,119 +1,406 @@
-<script type="module">
-  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
-
-  const SUPABASE_URL = 'https://cunjkifmkrjjfvjbrkyl.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_78Lb5Yxex4wP3-jh99GH0Q_E3gUpoBo';
-
-  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
-  // Grab UI elements
-  const continueBtn = document.getElementById('continueBtn');
-  const confirmPaymentBtn = document.getElementById('confirmPaymentBtn');
-
-  // Helper to read candidate setup values
-  function getCandidateSetup() {
-    return {
-      level: document.getElementById('levelSelect')?.value || '',
-      subject: document.getElementById('subjectSelect')?.value || '',
-      examType: document.getElementById('examTypeSelect')?.value || '',
-      questions: Number(document.getElementById('questionsInput')?.value || 0),
-      minutes: Number(document.getElementById('minutesInput')?.value || 0),
-      saveAnonymously: Boolean(document.getElementById('saveAnonymousCheckbox')?.checked),
-    };
-  }
-
-  // 1. Handle "I have paid, request confirmation"
-  confirmPaymentBtn?.addEventListener('click', async () => {
-    const momoNumber = document.getElementById('momoNumberInput')?.value.trim();
-    const transactionId = document.getElementById('transactionIdInput')?.value.trim();
-    const setup = getCandidateSetup();
-
-    if (!momoNumber || !transactionId) {
-      alert('Please enter both your MoMo number and the Transaction ID from your payment SMS.');
-      return;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intsinzi Exam Lab</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131b2e;
+      --surface-2: #19243d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #283553;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --error: #f87171;
     }
 
-    confirmPaymentBtn.disabled = true;
-    confirmPaymentBtn.textContent = 'Submitting...';
-
-    const { error } = await supabase.from('payment_requests').insert([
-      {
-        momo_number: momoNumber,
-        transaction_id: transactionId,
-        level: setup.level,
-        subject: setup.subject,
-        exam_type: setup.examType,
-      },
-    ]);
-
-    confirmPaymentBtn.disabled = false;
-    confirmPaymentBtn.textContent = 'I have paid, request confirmation';
-
-    if (error) {
-      console.error('Payment confirmation error:', error);
-      alert('Could not submit payment confirmation. Please try again.');
-      return;
+    * {
+      box-sizing: border-box;
     }
 
-    alert('Payment confirmation request received. Once verified, enter your access code and click Continue.');
-  });
-
-  // 2. Handle "Continue" -> Verify access code via Supabase RPC
-  continueBtn?.addEventListener('click', async (event) => {
-    event.preventDefault();
-
-    const accessCode = document.getElementById('accessCodeInput')?.value.trim();
-    const setup = getCandidateSetup();
-
-    if (!accessCode) {
-      alert('Please enter your access code before continuing.');
-      return;
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
 
-    continueBtn.disabled = true;
-    const originalText = continueBtn.textContent;
-    continueBtn.textContent = 'Verifying code...';
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
 
-    try {
-      const { data, error } = await supabase.rpc('redeem_access_code', {
-        p_code: accessCode,
-      });
+    header {
+      margin-bottom: 1.75rem;
+    }
 
-      if (error) {
-        console.error('RPC error:', error);
-        alert('Error verifying access code. Please check your connection and try again.');
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.85rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card h2 {
+      margin: 0 0 1rem;
+      font-size: 1.15rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .checkbox-row input {
+      width: auto;
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      color: var(--text);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.15rem;
+    }
+
+    button {
+      padding: 0.7rem 1.15rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #04101c;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .status {
+      margin-top: 0.85rem;
+      font-size: 0.92rem;
+      min-height: 1.3em;
+    }
+
+    .status.ok {
+      color: var(--success);
+    }
+
+    .status.err {
+      color: var(--error);
+    }
+
+    #examSessionSection {
+      display: none;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Intsinzi Exam Lab</h1>
+      <p class="subtitle">Configure your practice session, confirm MoMo payment, or redeem an access code.</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Candidate Exam Setup</h2>
+      <div class="grid">
+        <div>
+          <label for="levelSelect">Level</label>
+          <select id="levelSelect">
+            <option value="">Select level</option>
+            <option value="O-Level">O-Level</option>
+            <option value="A-Level">A-Level</option>
+            <option value="University">University</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="subjectSelect">Subject</label>
+          <select id="subjectSelect">
+            <option value="">Select subject</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Physics">Physics</option>
+            <option value="Computer Science">Computer Science</option>
+            <option value="Economics">Economics</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="examTypeSelect">Exam Type</label>
+          <select id="examTypeSelect">
+            <option value="">Select exam type</option>
+            <option value="Mock Exam">Mock Exam</option>
+            <option value="Past Paper">Past Paper</option>
+            <option value="Timed Drill">Timed Drill</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="questionsInput">Number of Questions</label>
+          <input id="questionsInput" type="number" min="1" max="200" value="20" />
+        </div>
+
+        <div>
+          <label for="minutesInput">Duration (Minutes)</label>
+          <input id="minutesInput" type="number" min="1" max="300" value="30" />
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <input id="saveAnonymousCheckbox" type="checkbox" />
+        <label for="saveAnonymousCheckbox">Save candidate record anonymously</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. MoMo Payment Confirmation</h2>
+      <div class="grid">
+        <div>
+          <label for="momoNumberInput">MoMo Number</label>
+          <input id="momoNumberInput" type="tel" placeholder="e.g. 078..." autocomplete="tel" />
+        </div>
+
+        <div>
+          <label for="transactionIdInput">Transaction ID</label>
+          <input id="transactionIdInput" type="text" placeholder="SMS Transaction ID" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="confirmPaymentBtn" type="button">I have paid, request confirmation</button>
+      </div>
+      <div id="paymentStatus" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>3. Access Code &amp; Session Start</h2>
+      <div>
+        <label for="accessCodeInput">Access Code</label>
+        <input id="accessCodeInput" type="text" placeholder="Enter your access code" />
+      </div>
+
+      <div class="actions">
+        <button id="continueBtn" type="button">Continue</button>
+      </div>
+      <div id="accessStatus" class="status" role="status" aria-live="polite"></div>
+
+      <div id="examSessionSection">
+        <h3>Exam Session Ready</h3>
+        <p id="sessionSummary"></p>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    const SUPABASE_URL = 'https://cunjkifmkrjjfvjbrkyl.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_78Lb5Yxex4wP3-jh99GH0Q_E3gUpoBo';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // Grab UI elements
+    const continueBtn = document.getElementById('continueBtn');
+    const confirmPaymentBtn = document.getElementById('confirmPaymentBtn');
+    const paymentStatus = document.getElementById('paymentStatus');
+    const accessStatus = document.getElementById('accessStatus');
+    const examSessionSection = document.getElementById('examSessionSection');
+    const sessionSummary = document.getElementById('sessionSummary');
+
+    function setStatus(el, message, type = '') {
+      if (!el) return;
+      el.textContent = message;
+      el.className = type ? `status ${type}` : 'status';
+    }
+
+    // Helper to read candidate setup values
+    function getCandidateSetup() {
+      return {
+        level: document.getElementById('levelSelect')?.value || '',
+        subject: document.getElementById('subjectSelect')?.value || '',
+        examType: document.getElementById('examTypeSelect')?.value || '',
+        questions: Number(document.getElementById('questionsInput')?.value || 0),
+        minutes: Number(document.getElementById('minutesInput')?.value || 0),
+        saveAnonymously: Boolean(document.getElementById('saveAnonymousCheckbox')?.checked),
+      };
+    }
+
+    // 1. Handle "I have paid, request confirmation"
+    confirmPaymentBtn?.addEventListener('click', async () => {
+      const momoNumber = document.getElementById('momoNumberInput')?.value.trim();
+      const transactionId = document.getElementById('transactionIdInput')?.value.trim();
+      const setup = getCandidateSetup();
+
+      if (!momoNumber || !transactionId) {
+        alert('Please enter both your MoMo number and the Transaction ID from your payment SMS.');
         return;
       }
 
-      if (!data || data.valid !== true) {
-        alert(data?.reason || 'Invalid or expired access code.');
+      confirmPaymentBtn.disabled = true;
+      setStatus(paymentStatus, 'Submitting payment request...');
+
+      try {
+        const { error } = await supabase
+          .from('payment_requests')
+          .insert({
+            momo_number: momoNumber,
+            transaction_id: transactionId,
+            level: setup.level,
+            subject: setup.subject,
+            exam_type: setup.examType,
+            questions: setup.questions,
+            minutes: setup.minutes,
+            save_anonymously: setup.saveAnonymously,
+            status: 'pending',
+          });
+
+        if (error) throw error;
+
+        setStatus(
+          paymentStatus,
+          'Payment confirmation request submitted. Once approved, enter your access code below.',
+          'ok'
+        );
+      } catch (err) {
+        console.error('Payment request error:', err);
+        setStatus(paymentStatus, err.message || 'Could not submit payment request.', 'err');
+      } finally {
+        confirmPaymentBtn.disabled = false;
+      }
+    });
+
+    // 2. Handle "Continue" (server-side access code verification via RPC)
+    continueBtn?.addEventListener('click', async () => {
+      const code = document.getElementById('accessCodeInput')?.value.trim();
+      const setup = getCandidateSetup();
+
+      if (!code) {
+        setStatus(accessStatus, 'Please enter an access code.', 'err');
         return;
       }
 
-      // Generate an anonymous candidate ID for this session
-      const anonymousCandidateId =
-        'CAND-' + crypto.randomUUID().slice(0, 8).toUpperCase();
+      continueBtn.disabled = true;
+      setStatus(accessStatus, 'Verifying access code...');
 
-      sessionStorage.setItem(
-        'intsinzi_session',
-        JSON.stringify({
-          verified: true,
-          candidateId: anonymousCandidateId,
-          ...setup,
-          verifiedAt: new Date().toISOString(),
-        })
-      );
+      try {
+        const { data, error } = await supabase.rpc('redeem_access_code', {
+          p_code: code,
+        });
 
-      // Proceed into your exam view/screen
-      startExamSession(setup, anonymousCandidateId);
-    } finally {
-      continueBtn.disabled = false;
-      continueBtn.textContent = originalText;
-    }
-  });
+        if (error) throw error;
 
-  function startExamSession(setup, candidateId) {
-    console.log('Exam starting:', { candidateId, ...setup });
-    // Replace this with your code that hides the setup screen and shows the exam/materials view
-  }
-</script>
+        const isValid =
+          data === true ||
+          data?.valid === true ||
+          data?.success === true ||
+          (Array.isArray(data) && data.length > 0 && (data[0]?.valid === true || Boolean(data[0])));
+
+        if (!isValid) {
+          setStatus(accessStatus, 'Invalid or expired access code.', 'err');
+          return;
+        }
+
+        if (!setup.saveAnonymously) {
+          await supabase.from('candidate_records').insert({
+            access_code: code,
+            level: setup.level,
+            subject: setup.subject,
+            exam_type: setup.examType,
+            questions: setup.questions,
+            minutes: setup.minutes,
+          });
+        }
+
+        setStatus(accessStatus, 'Access code verified. Starting session...', 'ok');
+        if (examSessionSection && sessionSummary) {
+          sessionSummary.textContent = `Level: ${setup.level || 'N/A'} | Subject: ${setup.subject || 'N/A'} | Exam: ${setup.examType || 'N/A'} | Questions: ${setup.questions} | Time: ${setup.minutes} min`;
+          examSessionSection.style.display = 'block';
+        }
+      } catch (err) {
+        console.error('Access code verification error:', err);
+        setStatus(accessStatus, err.message || 'Access code check failed.', 'err');
+      } finally {
+        continueBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
+```[cite: 1, 6, 11]
+
+### How to Put This Live
+1. Open the root **`index.html`** in your `insinzi-exams-lab-v1` repository on `main`, paste the entire code above, and click **Commit changes**[cite: 11, 14].
+2. Wait for the `pages build and deployment` run in **Actions** to finish with a green checkmark.
+3. Open `[https://thierrymunyazikwiye-v1.github.io/insinzi-exams-lab-v1/](https://thierrymunyazikwiye-v1.github.io/insinzi-exams-lab-v1/)` and press `Ctrl + F5`[cite: 13].
+
+Once you commit this and refresh the live URL, does the full **Intsinzi Exam Lab** page render cleanly?
