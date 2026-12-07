@@ -16,7 +16,6 @@
       --accent: #f5b942;
       --accent-hover: #e5a529;
       --accent-text: #071124;
-      --info: #38bdf8;
       --success: #22c55e;
       --error: #f87171;
     }
@@ -286,7 +285,6 @@
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    // Rwanda CBC subjects organized by exam level group
     const SUBJECTS_BY_LEVEL = {
       'P5&P6': [
         'Mathematics',
@@ -352,10 +350,8 @@
       });
     }
 
-    // Initialize subject list for default level (P5&P6)
     populateSubjectsForLevel(levelSelect.value);
 
-    // Update subjects automatically when the user changes level
     levelSelect?.addEventListener('change', () => {
       populateSubjectsForLevel(levelSelect.value);
     });
@@ -400,7 +396,6 @@
             level: setup.level,
             subject: setup.subject,
             exam_type: setup.examType,
-            questions: setup.questions,
             save_anonymously: setup.saveAnonymously,
             status: 'pending'
           });
