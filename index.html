@@ -1,0 +1,119 @@
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  const SUPABASE_URL = 'https://cunjkifmkrjjfvjbrkyl.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_78Lb5Yxex4wP3-jh99GH0Q_E3gUpoBo';
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  // Grab UI elements
+  const continueBtn = document.getElementById('continueBtn');
+  const confirmPaymentBtn = document.getElementById('confirmPaymentBtn');
+
+  // Helper to read candidate setup values
+  function getCandidateSetup() {
+    return {
+      level: document.getElementById('levelSelect')?.value || '',
+      subject: document.getElementById('subjectSelect')?.value || '',
+      examType: document.getElementById('examTypeSelect')?.value || '',
+      questions: Number(document.getElementById('questionsInput')?.value || 0),
+      minutes: Number(document.getElementById('minutesInput')?.value || 0),
+      saveAnonymously: Boolean(document.getElementById('saveAnonymousCheckbox')?.checked),
+    };
+  }
+
+  // 1. Handle "I have paid, request confirmation"
+  confirmPaymentBtn?.addEventListener('click', async () => {
+    const momoNumber = document.getElementById('momoNumberInput')?.value.trim();
+    const transactionId = document.getElementById('transactionIdInput')?.value.trim();
+    const setup = getCandidateSetup();
+
+    if (!momoNumber || !transactionId) {
+      alert('Please enter both your MoMo number and the Transaction ID from your payment SMS.');
+      return;
+    }
+
+    confirmPaymentBtn.disabled = true;
+    confirmPaymentBtn.textContent = 'Submitting...';
+
+    const { error } = await supabase.from('payment_requests').insert([
+      {
+        momo_number: momoNumber,
+        transaction_id: transactionId,
+        level: setup.level,
+        subject: setup.subject,
+        exam_type: setup.examType,
+      },
+    ]);
+
+    confirmPaymentBtn.disabled = false;
+    confirmPaymentBtn.textContent = 'I have paid, request confirmation';
+
+    if (error) {
+      console.error('Payment confirmation error:', error);
+      alert('Could not submit payment confirmation. Please try again.');
+      return;
+    }
+
+    alert('Payment confirmation request received. Once verified, enter your access code and click Continue.');
+  });
+
+  // 2. Handle "Continue" -> Verify access code via Supabase RPC
+  continueBtn?.addEventListener('click', async (event) => {
+    event.preventDefault();
+
+    const accessCode = document.getElementById('accessCodeInput')?.value.trim();
+    const setup = getCandidateSetup();
+
+    if (!accessCode) {
+      alert('Please enter your access code before continuing.');
+      return;
+    }
+
+    continueBtn.disabled = true;
+    const originalText = continueBtn.textContent;
+    continueBtn.textContent = 'Verifying code...';
+
+    try {
+      const { data, error } = await supabase.rpc('redeem_access_code', {
+        p_code: accessCode,
+      });
+
+      if (error) {
+        console.error('RPC error:', error);
+        alert('Error verifying access code. Please check your connection and try again.');
+        return;
+      }
+
+      if (!data || data.valid !== true) {
+        alert(data?.reason || 'Invalid or expired access code.');
+        return;
+      }
+
+      // Generate an anonymous candidate ID for this session
+      const anonymousCandidateId =
+        'CAND-' + crypto.randomUUID().slice(0, 8).toUpperCase();
+
+      sessionStorage.setItem(
+        'intsinzi_session',
+        JSON.stringify({
+          verified: true,
+          candidateId: anonymousCandidateId,
+          ...setup,
+          verifiedAt: new Date().toISOString(),
+        })
+      );
+
+      // Proceed into your exam view/screen
+      startExamSession(setup, anonymousCandidateId);
+    } finally {
+      continueBtn.disabled = false;
+      continueBtn.textContent = originalText;
+    }
+  });
+
+  function startExamSession(setup, candidateId) {
+    console.log('Exam starting:', { candidateId, ...setup });
+    // Replace this with your code that hides the setup screen and shows the exam/materials view
+  }
+</script>
