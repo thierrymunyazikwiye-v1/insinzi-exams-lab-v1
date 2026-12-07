@@ -4,16 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Intsinzi Exam Lab</title>
+  <link rel="icon" href="data:," />
   <style>
     :root {
-      --bg: #0b1020;
-      --surface: #131b2e;
-      --surface-2: #19243d;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #283553;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
+      --bg: #071124;
+      --surface: #0d1b36;
+      --surface-2: #14274c;
+      --text: #f8fafc;
+      --muted: #9fb3c8;
+      --border: #253d6b;
+      --accent: #f5b942;
+      --accent-hover: #e5a529;
+      --accent-text: #071124;
+      --info: #38bdf8;
       --success: #22c55e;
       --error: #f87171;
     }
@@ -32,22 +35,41 @@
     }
 
     .container {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
 
-    header {
+    header.brand-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
       margin-bottom: 1.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.35rem;
+    }
+
+    .brand-logo {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      border-radius: 10px;
+      flex-shrink: 0;
+      background: #071124;
+      padding: 2px;
     }
 
     h1 {
-      margin: 0 0 0.35rem;
-      font-size: 1.85rem;
+      margin: 0 0 0.25rem;
+      font-size: 1.75rem;
+      letter-spacing: 0.01em;
     }
 
     .subtitle {
       margin: 0;
       color: var(--muted);
+      font-size: 0.95rem;
     }
 
     .card {
@@ -61,11 +83,12 @@
     .card h2 {
       margin: 0 0 1rem;
       font-size: 1.15rem;
+      color: var(--accent);
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 1rem;
     }
 
@@ -117,14 +140,14 @@
     }
 
     button {
-      padding: 0.7rem 1.15rem;
+      padding: 0.7rem 1.2rem;
       border-radius: 8px;
       border: none;
       font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
       background: var(--accent);
-      color: #04101c;
+      color: var(--accent-text);
     }
 
     button:hover:not(:disabled) {
@@ -134,12 +157,6 @@
     button:disabled {
       opacity: 0.6;
       cursor: not-allowed;
-    }
-
-    button.secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
     }
 
     .status {
@@ -166,40 +183,40 @@
 </head>
 <body>
   <div class="container">
-    <header>
-      <h1>Intsinzi Exam Lab</h1>
-      <p class="subtitle">Configure your practice session, confirm MoMo payment, or redeem an access code.</p>
+    <header class="brand-header">
+      <img
+        class="brand-logo"
+        src="i_Logo.png"
+        alt="Intsinzi Exam Lab Logo"
+        onerror="this.style.display='none'"
+      />
+      <div>
+        <h1>Intsinzi Exam Lab</h1>
+        <p class="subtitle">Rwanda CBC practice sessions, MoMo payment confirmation, and access code verification.</p>
+      </div>
     </header>
 
     <section class="card">
       <h2>1. Candidate Exam Setup</h2>
       <div class="grid">
         <div>
-          <label for="levelSelect">Level</label>
+          <label for="levelSelect">Level of Examens</label>
           <select id="levelSelect">
-            <option value="">Select level</option>
-            <option value="O-Level">O-Level</option>
-            <option value="A-Level">A-Level</option>
-            <option value="University">University</option>
+            <option value="P5&P6" selected>P5&amp;P6</option>
+            <option value="O_Level S2&S3">O_Level S2&amp;S3</option>
+            <option value="A_Level S5&S6">A_Level S5&amp;S6</option>
           </select>
         </div>
 
         <div>
           <label for="subjectSelect">Subject</label>
-          <select id="subjectSelect">
-            <option value="">Select subject</option>
-            <option value="Mathematics">Mathematics</option>
-            <option value="Physics">Physics</option>
-            <option value="Computer Science">Computer Science</option>
-            <option value="Economics">Economics</option>
-          </select>
+          <select id="subjectSelect"></select>
         </div>
 
         <div>
           <label for="examTypeSelect">Exam Type</label>
           <select id="examTypeSelect">
-            <option value="">Select exam type</option>
-            <option value="Mock Exam">Mock Exam</option>
+            <option value="Mock Exam" selected>Mock Exam</option>
             <option value="Past Paper">Past Paper</option>
             <option value="Timed Drill">Timed Drill</option>
           </select>
@@ -269,7 +286,54 @@
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    // Grab UI elements
+    // Rwanda CBC subjects organized by exam level group
+    const SUBJECTS_BY_LEVEL = {
+      'P5&P6': [
+        'Mathematics',
+        'Science and Elementary Technology (SET)',
+        'Social and Religious Studies (SST)',
+        'English',
+        'Kinyarwanda',
+        'French',
+        'Kiswahili'
+      ],
+      'O_Level S2&S3': [
+        'Mathematics',
+        'Physics',
+        'Chemistry',
+        'Biology',
+        'History and Citizenship',
+        'Geography and Environment',
+        'Entrepreneurship',
+        'ICT',
+        'English',
+        'Kinyarwanda',
+        'French',
+        'Kiswahili',
+        'Literature in English',
+        'Religion and Ethics'
+      ],
+      'A_Level S5&S6': [
+        'Mathematics',
+        'Physics',
+        'Chemistry',
+        'Biology',
+        'Computer Science',
+        'Economics',
+        'Entrepreneurship',
+        'Geography',
+        'History',
+        'Literature in English',
+        'Kinyarwanda',
+        'French',
+        'Kiswahili',
+        'General Studies and Communication Skills (GSCS)',
+        'ICT'
+      ]
+    };
+
+    const levelSelect = document.getElementById('levelSelect');
+    const subjectSelect = document.getElementById('subjectSelect');
     const continueBtn = document.getElementById('continueBtn');
     const confirmPaymentBtn = document.getElementById('confirmPaymentBtn');
     const paymentStatus = document.getElementById('paymentStatus');
@@ -277,21 +341,39 @@
     const examSessionSection = document.getElementById('examSessionSection');
     const sessionSummary = document.getElementById('sessionSummary');
 
+    function populateSubjectsForLevel(level) {
+      const subjects = SUBJECTS_BY_LEVEL[level] || [];
+      subjectSelect.innerHTML = '';
+      subjects.forEach((subj) => {
+        const option = document.createElement('option');
+        option.value = subj;
+        option.textContent = subj;
+        subjectSelect.appendChild(option);
+      });
+    }
+
+    // Initialize subject list for default level (P5&P6)
+    populateSubjectsForLevel(levelSelect.value);
+
+    // Update subjects automatically when the user changes level
+    levelSelect?.addEventListener('change', () => {
+      populateSubjectsForLevel(levelSelect.value);
+    });
+
     function setStatus(el, message, type = '') {
       if (!el) return;
       el.textContent = message;
       el.className = type ? `status ${type}` : 'status';
     }
 
-    // Helper to read candidate setup values
     function getCandidateSetup() {
       return {
-        level: document.getElementById('levelSelect')?.value || '',
-        subject: document.getElementById('subjectSelect')?.value || '',
+        level: levelSelect?.value || 'P5&P6',
+        subject: subjectSelect?.value || '',
         examType: document.getElementById('examTypeSelect')?.value || '',
         questions: Number(document.getElementById('questionsInput')?.value || 0),
         minutes: Number(document.getElementById('minutesInput')?.value || 0),
-        saveAnonymously: Boolean(document.getElementById('saveAnonymousCheckbox')?.checked),
+        saveAnonymously: Boolean(document.getElementById('saveAnonymousCheckbox')?.checked)
       };
     }
 
@@ -319,9 +401,8 @@
             subject: setup.subject,
             exam_type: setup.examType,
             questions: setup.questions,
-            minutes: setup.minutes,
             save_anonymously: setup.saveAnonymously,
-            status: 'pending',
+            status: 'pending'
           });
 
         if (error) throw error;
@@ -354,7 +435,7 @@
 
       try {
         const { data, error } = await supabase.rpc('redeem_access_code', {
-          p_code: code,
+          p_code: code
         });
 
         if (error) throw error;
@@ -377,13 +458,13 @@
             subject: setup.subject,
             exam_type: setup.examType,
             questions: setup.questions,
-            minutes: setup.minutes,
+            minutes: setup.minutes
           });
         }
 
         setStatus(accessStatus, 'Access code verified. Starting session...', 'ok');
         if (examSessionSection && sessionSummary) {
-          sessionSummary.textContent = `Level: ${setup.level || 'N/A'} | Subject: ${setup.subject || 'N/A'} | Exam: ${setup.examType || 'N/A'} | Questions: ${setup.questions} | Time: ${setup.minutes} min`;
+          sessionSummary.textContent = `Level: ${setup.level} | Subject: ${setup.subject} | Exam: ${setup.examType} | Questions: ${setup.questions} | Time: ${setup.minutes} min`;
           examSessionSection.style.display = 'block';
         }
       } catch (err) {
@@ -396,4 +477,3 @@
   </script>
 </body>
 </html>
-
